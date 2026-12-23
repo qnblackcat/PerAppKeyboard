@@ -1,6 +1,6 @@
 Package: com.qn.perappkeyboard
 Name: PerAppKeyboard
-Version: 1.2.0
+Version: 1.2.1
 Architecture: iphoneos-arm64
 Description: Pick the keyboard each app starts on (per app, from your own keyboards).
 Maintainer: Qn <qnblackcat@gmail.com>
