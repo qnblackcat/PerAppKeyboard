@@ -33,4 +33,8 @@ void PAKResetAndApply(NSString *source);
 // The hook bodies, shared by the iOS 15 - 17 and iOS 18 hook groups.
 void PAKHandleInputModeFromPreferences(id<PAKKeyboardHost> host);
 void PAKHandleDelegateSet(id<PAKKeyboardHost> host);
-void PAKHandleModeSet(id mode, BOOL userInitiated);
+// Returns the mode to really set: `mode`, or the app's one when iOS is changing it on its own.
+id PAKHandleModeSet(id<PAKKeyboardHost> host, id mode, BOOL userInitiated);
+
+// Debug only: who is changing the keyboard. Logs current -> `mode` with the call stack.
+void PAKLogModeChange(NSString *via, id mode, NSString *detail);

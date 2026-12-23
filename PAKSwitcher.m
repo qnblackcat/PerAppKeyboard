@@ -155,13 +155,38 @@ void PAKHandleDelegateSet(id<PAKKeyboardHost> host) {
 	dispatch_async(dispatch_get_main_queue(), ^{ PAKApply(weakHost, @"didSetDelegate"); });
 }
 
-// Every input mode change funnels through here; a user-initiated one (globe key / long press
-// menu) means "stop overriding until the next reset".
-void PAKHandleModeSet(id mode, BOOL userInitiated) {
-	if (userInitiated && !gApplying && [mode respondsToSelector:@selector(identifier)]) {
+void PAKLogModeChange(NSString *via, id mode, NSString *detail) {
+	if (!PAKDebugEnabled()) return;
+	NSString *current = [UIKeyboardInputModeController sharedInputModeController].currentInputMode.identifier;
+	NSString *next = [mode respondsToSelector:@selector(identifier)] ? [mode identifier] : [mode description];
+	NSArray<NSString *> *stack = NSThread.callStackSymbols;
+	stack = [stack subarrayWithRange:NSMakeRange(1, MIN(stack.count - 1, (NSUInteger)16))];
+	PAKLog(@"{%@} %@ -> %@ %@ (pending=%d tweak=%d user=%@)\n%@", via, current, next, detail,
+		   gPendingReset, gApplying, gUserMode, [stack componentsJoinedByString:@"\n"]);
+}
+
+// Every input mode change funnels through here. A user-initiated one (globe key / long press
+// menu) means "stop overriding until the next reset". iOS also changes the mode on its own while
+// typing (-recomputeActiveInputModes... goes back to the system-wide last used keyboard): swap
+// ours in before it is applied, so the other keyboard never shows up. Emoji and dictation are
+// left alone.
+id PAKHandleModeSet(id<PAKKeyboardHost> host, id mode, BOOL userInitiated) {
+	if (gApplying || ![mode respondsToSelector:@selector(identifier)]) return mode;
+	NSString *identifier = [(UIKeyboardInputMode *)mode identifier];
+	if (userInitiated) {
 		gPendingReset = NO;
-		gUserMode = [[(UIKeyboardInputMode *)mode identifier] copy];
+		gUserMode = [identifier copy];
 		if (PAKAppUsesLastKeyboard()) [NSUserDefaults.standardUserDefaults setObject:gUserMode forKey:kPAKLastKeyboardKey];
 		PAKLog(@"user switched keyboard to %@ -> keep it until the next reset", gUserMode);
+		return mode;
 	}
+	NSString *keyboard = PAKPrefsKeyboardForBundle(gBundleID);
+	NSString *wanted = gPendingReset ? keyboard : gUserMode;
+	if (!keyboard || !wanted || !PAKPrefBool(PAK_ENABLED, YES)) return mode;
+	if ([mode isEmojiInputMode] || [identifier hasPrefix:@"dictation"]) return mode;
+	if ([host hardwareKeyboardAttached] || !PAKTraitsAllowSwitch(host)) return mode;
+	UIKeyboardInputMode *target = PAKResolveMode([UIKeyboardInputModeController sharedInputModeController], wanted);
+	if (!target || [target.identifier isEqualToString:identifier]) return mode;
+	PAKLog(@"[systemModeSet] iOS wanted %@, set %@ instead", identifier, target.identifier);
+	return target;
 }

@@ -80,6 +80,10 @@ void PAKLifecycleStart(void) {
 	gDecideTask = UIBackgroundTaskInvalid;
 	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
 	NSOperationQueue *main = NSOperationQueue.mainQueue;
+	// Debug only: posted however the mode was changed, so it also catches paths we don't hook.
+	[center addObserverForName:UITextInputCurrentInputModeDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+		PAKLogModeChange(@"didChange", [UIKeyboardInputModeController sharedInputModeController].currentInputMode, @"");
+	}];
 	[center addObserverForName:UIKeyboardDidHideNotification object:nil queue:main usingBlock:^(NSNotification *n) {
 		// With "Hiding the keyboard" off, what the user picked survives hide / show.
 		BOOL reset = PAKPrefBool(PAK_RESET_ON_KEYBOARD_HIDE, YES);

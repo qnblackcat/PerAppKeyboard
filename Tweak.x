@@ -29,7 +29,8 @@
 }
 
 - (void)_setKeyboardInputMode:(id)mode userInitiated:(BOOL)userInitiated updateIndicator:(BOOL)updateIndicator force:(BOOL)force executionContext:(id)context {
-	PAKHandleModeSet(mode, userInitiated);
+	PAKLogModeChange(@"_setKeyboardInputMode", mode, userInitiated ? @"userInitiated=1" : @"userInitiated=0");
+	mode = PAKHandleModeSet(self, mode, userInitiated);
 	%orig;
 }
 
@@ -53,7 +54,23 @@
 }
 
 - (void)_setKeyboardInputMode:(id)mode userInitiated:(BOOL)userInitiated updateIndicator:(BOOL)updateIndicator force:(BOOL)force executionContext:(id)context {
-	PAKHandleModeSet(mode, userInitiated);
+	PAKLogModeChange(@"_setKeyboardInputMode", mode, userInitiated ? @"userInitiated=1" : @"userInitiated=0");
+	mode = PAKHandleModeSet(self, mode, userInitiated);
+	%orig;
+}
+
+%end
+
+%end
+
+// Debug only, never changes anything: the mode can also be set on the controller directly,
+// without going through the hooks above.
+%group Diagnostics
+
+%hook UIKeyboardInputModeController
+
+- (void)setCurrentInputMode:(UIKeyboardInputMode *)mode {
+	PAKLogModeChange(@"setCurrentInputMode", mode, @"");
 	%orig;
 }
 
@@ -72,6 +89,7 @@
 			   PAKPrefBool(PAK_ENABLED, YES), PAKPrefBool(PAK_RESET_ON_KEYBOARD_HIDE, YES),
 			   PAKPrefBool(PAK_RESET_ON_LEAVE_APP, YES), PAKPrefBool(PAK_RESET_ON_LOCK, NO));
 		PAKLifecycleStart();
+		%init(Diagnostics);
 
 		if (@available(iOS 18, *)) {
 			%init(iOS18);
