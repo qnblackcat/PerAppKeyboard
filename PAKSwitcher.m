@@ -56,7 +56,8 @@ void PAKRequestReset(void) {
 
 #pragma mark - Switching
 
-// Don't force a keyboard onto fields where it makes no sense (passwords, numbers, URLs...).
+// Don't force a keyboard onto fields where it makes no sense (passwords, numbers...). URL and
+// e-mail fields are switched: they have letter keys, so the keyboard's language shows there too.
 static BOOL PAKTraitsAllowSwitch(id<PAKKeyboardHost> impl) {
 	id<UITextInputTraits> traits = (id<UITextInputTraits>)impl.textInputTraits;
 	if (!traits) return YES;
@@ -66,11 +67,9 @@ static BOOL PAKTraitsAllowSwitch(id<PAKKeyboardHost> impl) {
 		// compose field reports 126), so only skip the types that are clearly not free text.
 		switch (traits.keyboardType) {
 			case UIKeyboardTypeNumbersAndPunctuation:
-			case UIKeyboardTypeURL:
 			case UIKeyboardTypeNumberPad:
 			case UIKeyboardTypePhonePad:
 			case UIKeyboardTypeNamePhonePad:
-			case UIKeyboardTypeEmailAddress:
 			case UIKeyboardTypeDecimalPad:
 			case UIKeyboardTypeASCIICapableNumberPad:
 				return NO;
